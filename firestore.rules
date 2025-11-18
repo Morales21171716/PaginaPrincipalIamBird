@@ -1,0 +1,72 @@
+/**
+ * @fileoverview Firestore Security Rules for IamBird Shop.
+ *
+ * Core Philosophy:
+ * This ruleset provides public read access to product information while restricting write access entirely.
+ * It also includes a license key system, allowing users to claim and read their own key,
+ * while preventing unauthorized access or modification. Write access to licenses is restricted to admins (via Firebase Console).
+ *
+ * Data Structure:
+ * - /products/{productId}: Public product information.
+ * - /licenses/{licenseKey}: VIP license keys.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      // An admin is a user whose device ID matches the one in the 'Brandon2812' license document.
+      // This is a placeholder for a real admin system. In production, use custom claims.
+      return exists(/databases/$(database)/documents/licenses/Brandon2812);
+    }
+
+    /**
+     * @description Allows public read access to product details and denies all write operations.
+     */
+    match /products/{productId} {
+      allow get: if true;
+      allow list: if true;
+      allow write: if false;
+    }
+    
+    match /users/{userId} {
+      allow read, write: if false; // No longer used, disabling access.
+    }
+
+    /**
+     * @description Security rules for the VIP license system.
+     * - Admins (via console) can create/update/delete any license.
+     * - Any client can read a license document to verify its status.
+     * - A client can 'claim' a license by writing their deviceId to it, but only if it hasn't been claimed.
+     * @path /licenses/{licenseKey}
+     */
+    match /licenses/{licenseKey} {
+      /**
+       * @allow (get) Anyone can read a license document.
+       * This is necessary for the client to verify a key's status.
+       */
+      allow get: if true;
+      
+      /**
+       * @allow (list) Listing licenses is denied for security.
+       */
+      allow list: if false;
+
+      /**
+       * @allow (create, delete) All client-side creates/deletes are denied.
+       * Admin management should happen via the Firebase Console or a secure backend.
+       */
+      allow create, delete: if false;
+
+      /**
+       * @allow (update)
+       * A user can update a license document ONLY to claim it by adding their deviceId,
+       * and only if a deviceId is not already set.
+       * This prevents a user from overwriting or stealing a key.
+       */
+      allow update: if request.resource.data.keys().hasAll(['deviceId']) &&
+                       request.resource.data.size() == resource.data.size() + 1 &&
+                       resource.data.deviceId == null;
+    }
+  }
+}

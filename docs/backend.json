@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product available for purchase in the IamBird Shop.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL of the product's image.",
+          "format": "uri"
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the product in US dollars."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the product features."
+        },
+        "telegramLink": {
+          "type": "string",
+          "description": "The product's telegram link.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "imageUrl",
+        "price",
+        "description",
+        "telegramLink"
+      ]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "The user's display name."
+        }
+      }
+    },
+    "License": {
+      "title": "License",
+      "description": "Represents a VIP Pass license key for a user, tied to a device.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "description": "The unique device ID this key is tied to."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "inactive",
+            "expired"
+          ],
+          "description": "The current status of the license key."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The expiration date of the license."
+        }
+      },
+      "required": [
+        "deviceId",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Stores product details. All products are publicly readable.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "Unique identifier for each product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profile information.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The user's unique ID from Firebase Authentication."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/licenses/{licenseKey}",
+        "definition": {
+          "entityName": "License",
+          "schema": {
+            "$ref": "#/backend/entities/License"
+          },
+          "description": "Stores VIP license keys. Users can read their own license, but only admins can create/update.",
+          "params": [
+            {
+              "name": "licenseKey",
+              "description": "The unique license key string."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The data structure focuses on simplicity, given the minimal features of the IamBird Shop.  A single collection, `products`, stores product information. Since authorization is not required (all products are publicly accessible), we don't need any complex authorization schemes or denormalization. The structure is optimized for reading product data for display on the website and doesn't include any user-specific data.\n\nAuthorization Independence:  This design inherently achieves authorization independence because there are no user-specific subcollections or relationships. All data is public.\n\nQAPs:  Secure list operations are supported because there are no access control requirements. Any client can `list` all products. There is no need for segregation, as all documents in the `products` collection have the same security requirements (i.e., public read access)."
+  }
+}
